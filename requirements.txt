@@ -1,0 +1,41 @@
+# PyTorch and CUDA support
+torch==2.7.0
+torchvision==0.22.0
+torchaudio==2.7.0
+
+# CLIP model and dependencies
+ftfy
+regex
+tqdm
+clip @ git+https://github.com/openai/CLIP.git
+
+# Vector database
+faiss-gpu
+# If faiss-gpu fails to install, use faiss-cpu instead
+# faiss-cpu
+
+# Image processing
+Pillow
+opencv-python
+
+# Data processing
+numpy
+pandas
+
+# Machine learning
+scikit-learn
+
+# Web interface
+gradio
+
+# Configuration management
+pyyaml
+
+# Logging
+logging
+
+# File handling
+pathlib
+
+# Metadata extraction
+piexif
