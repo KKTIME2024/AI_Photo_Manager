@@ -26,16 +26,17 @@ AI 照片管理器是一个基于 CLIP 模型和 Faiss 向量数据库的智能�
 
 ```
 AI_Photo_Manager/
-├── batch_index.py       # 批量索引构建脚本
-├── config.py            # 系统配置文件
-├── feature_extractor.py # 特征提取模块
-├── simple_search.py     # 简单搜索脚本
-├── vector_db.py         # 向量数据库模块
-├── env/                 # 虚拟环境
-├── photos/              # 照片存储目录
-├── indices/             # 索引存储目录
-├── test/                # 测试文件目录
-└── README.md            # 操作手册
+├── search.py              # 搜索系统（使用英文查询）
+├── incremental_update.py  # 增量更新脚本
+├── batch_index.py         # 批量索引构建脚本
+├── config.py              # 系统配置文件
+├── feature_extractor.py   # 特征提取模块
+├── vector_db.py           # 向量数据库模块
+├── env/                   # 虚拟环境
+├── photos/                # 照片存储目录
+├── indices/               # 索引存储目录
+├── tests/                 # 测试文件目录
+└── README.md              # 操作手册
 ```
 
 ## 核心功能使用
@@ -72,20 +73,55 @@ python batch_index.py
 - 索引类型: IndexFlatIP
 ```
 
-### 2. 图片搜索
+### 2. 增量更新索引
 
 #### 功能说明
-通过文本描述搜索相似的图片。
+只索引新增的图片，无需重建整个索引。适合添加新图片后的快速更新。
 
 #### 使用方法
 
 ```powershell
-python simple_search.py
+# 增量更新（只索引新文件）
+python incremental_update.py
+
+# 完全重建索引
+python incremental_update.py --rebuild
+
+# 指定照片目录
+python incremental_update.py --photo-dir /path/to/photos
+```
+
+#### 执行流程
+1. 读取元数据文件 `indices/metadata.json`，获取已索引文件列表
+2. 扫描照片目录，找出新增文件
+3. 提取新文件的特征
+4. 加载现有索引，添加新向量
+5. 保存更新后的索引和元数据
+
+#### 输出示例
+```
+🔄 开始增量更新...
+📁 发现 5 个新文件
+✅ 成功提取 5 张图片的特征
+📊 加载现有索引，当前包含 98 张图片
+✅ 更新完成！新增 5 张图片
+📊 索引总数: 103
+```
+
+### 3. 图片搜索
+
+#### 功能说明
+通过文本描述搜索相似的图片。**推荐使用英文查询以获得最佳效果**。
+
+#### 使用方法
+
+```powershell
+python search.py
 ```
 
 #### 交互流程
 1. 系统启动后显示欢迎界面
-2. 输入搜索文本（支持中文和英文）
+2. 输入搜索文本（推荐使用英文）
 3. 系统返回最相似的图片列表
 4. 输入 `quit` 退出系统
 
@@ -95,14 +131,14 @@ python simple_search.py
 ========================================
 
 输入搜索内容（输入 'quit' 退出）:
-> 一只可爱的小狗
+> cat
 
-搜索: '一只可爱的小狗'
+搜索: 'cat'
 ------------------------------
-1. dog1.jpg (相似度: 0.856)
-   路径: D:\01_Development\AI_Photo_Manager\photos\dog1.jpg
-2. dog2.jpg (相似度: 0.823)
-   路径: D:\01_Development\AI_Photo_Manager\photos\dog2.jpg
+1. cat1.jpg (相似度: 0.856)
+   路径: D:\01_Development\AI_Photo_Manager\photos\cat1.jpg
+2. cat2.jpg (相似度: 0.823)
+   路径: D:\01_Development\AI_Photo_Manager\photos\cat2.jpg
 ...
 ```
 
@@ -114,20 +150,25 @@ python simple_search.py
 |--------|------|--------|
 | DEVICE | 运行设备（cuda/cpu） | "cuda" (如果可用) |
 | PROJECT_ROOT | 项目根目录 | 当前脚本所在目录 |
-| MODEL_NAME | CLIP 模型名称 | "ViT-B/32" |
-| BATCH_SIZE | 批量处理大小 | 16 |
+| MODEL_NAME | CLIP 模型名称 | "ViT-L/14@336px" |
+| BATCH_SIZE | 批量处理大小 | 14 |
 | PHOTO_DIR | 照片存储目录 | ./photos |
 | INDEX_DIR | 索引存储目录 | ./indices |
-| VECTOR_DIM | 特征向量维度 | 512 |
+| VECTOR_DIM | 特征向量维度 | 768 |
 | TOP_K | 搜索结果数量 | 10 |
 
 ## 注意事项
 
 1. **图片格式支持**：系统支持 .jpg, .jpeg, .png, .bmp 格式的图片
 2. **GPU 加速**：系统默认使用 GPU 加速特征提取，如无 GPU 会自动切换到 CPU
-3. **首次运行**：首次运行会自动下载 CLIP 模型（约 300MB）
-4. **索引更新**：当添加新图片后，需要重新运行 `batch_index.py` 更新索引
-5. **搜索精度**：搜索结果的相似度分数范围为 [-1, 1]，分数越高表示相似度越高
+3. **首次运行**：首次运行会自动下载 CLIP 模型（约 600MB）
+4. **索引更新**：
+   - 添加新图片后，推荐使用 `incremental_update.py` 进行增量更新
+   - 如需完全重建索引，使用 `incremental_update.py --rebuild`
+5. **搜索精度**：
+   - **推荐使用英文查询**以获得最佳搜索效果
+   - CLIP 模型对英文的支持远好于中文
+   - 搜索结果的相似度分数范围为 [0, 1]，分数越高表示相似度越高
 
 ## 测试功能
 
@@ -169,6 +210,13 @@ Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
 3. 检查索引文件是否存在于 `indices` 目录
 
 ## 更新日志
+
+### v1.1.0 (2026-01-06)
+- 新增增量更新功能，支持只索引新增图片
+- 优化搜索系统，默认使用英文查询
+- 更新 CLIP 模型至 ViT-L/14@336px
+- 添加元数据管理功能
+- 改进索引更新流程
 
 ### v1.0.0 (2026-01-05)
 - 初始版本发布
