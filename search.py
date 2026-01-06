@@ -1,0 +1,228 @@
+import os
+from config import Config
+from feature_extractor import FeatureExtractor
+from vector_db import VectorDatabase
+
+
+class SearchEngine:
+    def __init__(self, index_name="photo_index"):
+        self.index_path = os.path.join(Config.INDEX_DIR, index_name)
+        self.extractor = FeatureExtractor()
+        self.db = VectorDatabase(self.index_path)
+
+        if os.path.exists(f"{self.index_path}.faiss"):
+            self.db.load()
+        else:
+            raise FileNotFoundError(f"索引文件不存在: {self.index_path}.faiss")
+
+    def search(self, query, top_k=10, use_softmax=True, temperature=500.0):
+        """
+        执行搜索
+
+        Args:
+            query: 查询文本（英文）
+            top_k: 返回前k个结果
+            use_softmax: 是否使用softmax归一化
+            temperature: 温度系数（推荐500）
+
+        Returns:
+            搜索结果列表
+        """
+        # 提取查询特征
+        query_features = self.extractor.extract_text_features(query)
+
+        # 执行搜索
+        results = self.db.search(
+            query_features,
+            k=top_k,
+            use_softmax=use_softmax,
+            temperature=temperature
+        )
+
+        return results
+
+    def search_with_details(self, query, top_k=10, temperature=500.0):
+        """
+        执行搜索并返回详细信息
+
+        Args:
+            query: 查询文本（英文）
+            top_k: 返回前k个结果
+            temperature: 温度系数
+
+        Returns:
+            包含详细信息的搜索结果
+        """
+        # 使用softmax搜索
+        results_softmax = self.search(
+            query,
+            top_k=top_k,
+            use_softmax=True,
+            temperature=temperature)
+
+        # 使用原始分数搜索
+        results_raw = self.search(query, top_k=top_k, use_softmax=False)
+
+        # 合并结果
+        merged_results = []
+        for i, (r_softmax, r_raw) in enumerate(
+                zip(results_softmax, results_raw)):
+            merged_results.append({
+                'path': r_softmax['path'],
+                'filename': os.path.basename(r_softmax['path']),
+                'rank': i + 1,
+                'softmax_score': r_softmax['score'],
+                'raw_score': r_raw['score'],
+                'softmax_percentage': r_softmax['score'] * 100,
+            })
+
+        return merged_results
+
+
+def interactive_search():
+    """交互式搜索界面"""
+    Config.setup_dirs()
+
+    print("=" * 70)
+    print("📸 智能照片搜索系统")
+    print("=" * 70)
+    print("特性：")
+    print("  ✓ 使用Softmax归一化提高分数区分度")
+    print("  ✓ 使用温度系数500放大相似度差异")
+    print("  ✓ 同时显示归一化分数和原始分数")
+    print("  ✓ 提供详细的结果分析")
+    print("=" * 70)
+
+    try:
+        engine = SearchEngine()
+    except FileNotFoundError as e:
+        print(f"错误: {e}")
+        print("请先运行 python batch_index.py 构建索引")
+        return
+
+    print(f"\n索引已加载，包含 {engine.db.index.ntotal} 张图片")
+
+    while True:
+        print("\n" + "=" * 70)
+        print("输入搜索内容（输入 'quit' 退出，'help' 查看帮助）:")
+        try:
+            query = input("> ").strip()
+        except EOFError:
+            break
+
+        if query.lower() in ['quit', 'exit', 'q']:
+            break
+
+        if query.lower() == 'help':
+            print_help()
+            continue
+
+        if not query:
+            continue
+
+        print(f"\n搜索: '{query}'")
+        print("-" * 70)
+
+        try:
+            results = engine.search_with_details(
+                query, top_k=5, temperature=500.0)
+
+            if not results:
+                print("没有找到相关图片")
+                continue
+
+            print(f"\n找到 {len(results)} 个结果:\n")
+
+            for result in results:
+                print(f"【排名 {result['rank']}】")
+                print(f"  文件名: {result['filename']}")
+                print(
+                    f"  归一化分数: {result['softmax_score']:.4f} ({result['softmax_percentage']:.2f}%)")
+                print(f"  原始分数: {result['raw_score']:.4f}")
+                print(f"  路径: {result['path']}")
+                print()
+
+            # 分析结果
+            analyze_results(results, query)
+
+        except Exception as e:
+            print(f"搜索出错: {e}")
+
+
+def print_help():
+    """打印帮助信息"""
+    print("""
+【帮助信息】
+
+搜索示例（使用英文查询）：
+  - cat
+  - steak
+  - aircraft
+  - bird
+  - cosplay
+  - night city
+  - tall buildings
+  - orange tabby cat
+
+优化说明：
+  1. 使用Softmax归一化提高分数区分度
+  2. 温度系数500用于放大相似度差异
+  3. 同时显示归一化分数和原始分数
+
+分数说明：
+  - 归一化分数：经过Softmax处理，总和为1，表示相对相关性
+  - 原始分数：原始的余弦相似度，范围通常在0.1-0.4之间
+
+退出命令：
+  - quit
+  - exit
+  - q
+    """)
+
+
+def analyze_results(results, query):
+    """分析搜索结果"""
+    print("=" * 70)
+    print("结果分析:")
+    print("-" * 70)
+
+    if len(results) >= 2:
+        score_range = results[0]['softmax_score'] - \
+            results[-1]['softmax_score']
+        print(f"✓ 分数范围: {score_range:.4f}")
+
+        if score_range > 0.3:
+            print(f"✓ 区分度: 高（最相关结果非常突出）")
+        elif score_range > 0.1:
+            print(f"✓ 区分度: 中（最相关结果比较突出）")
+        else:
+            print(f"⚠ 区分度: 低（结果差异不大，可能需要更具体的查询）")
+
+    first_second_diff = results[0]['softmax_score'] - \
+        results[1]['softmax_score']
+    print(
+        f"✓ 第一和第二名的差异: {first_second_diff:.4f} ({first_second_diff*100:.2f}%)")
+
+    if first_second_diff > 0.1:
+        print(f"✓ 第一名明显优于第二名")
+    elif first_second_diff > 0.05:
+        print(f"✓ 第一名优于第二名")
+    else:
+        print(f"⚠ 第一名和第二名差异不大")
+
+    # 检查cosplay图片
+    cosplay_rank = None
+    for r in results:
+        if 'cosplay' in r['filename'].lower():
+            cosplay_rank = r['rank']
+            break
+
+    if cosplay_rank:
+        if cosplay_rank == 1:
+            print(f"⚠ 注意: cosplay图片排在第1位（可能需要更具体的查询词）")
+        else:
+            print(f"✓ cosplay图片排在第{cosplay_rank}位（不影响主要结果）")
+
+
+if __name__ == "__main__":
+    interactive_search()

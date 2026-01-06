@@ -28,8 +28,15 @@ class VectorDatabase:
         self.index.add(vectors)
         self.image_paths.extend(image_paths)
 
-    def search(self, query_vector, k=Config.TOP_K):
-        """搜索相似向量"""
+    def search(self, query_vector, k=Config.TOP_K, use_softmax=True, temperature=100.0):
+        """搜索相似向量
+        
+        Args:
+            query_vector: 查询向量
+            k: 返回前k个结果
+            use_softmax: 是否使用softmax归一化分数（推荐True，提高区分度）
+            temperature: 温度系数，用于放大相似度差异（推荐100.0）
+        """
         if self.index is None or self.index.ntotal == 0:
             return []
         # 确保查询向量是float32类型
@@ -42,9 +49,33 @@ class VectorDatabase:
         results = []
         for i, idx in enumerate(indices[0]):
             if idx != -1 and idx < len(self.image_paths):
+                raw_score = float(distances[0][i])
+                
+                if use_softmax:
+                    # 使用softmax归一化，提高区分度
+                    # 需要获取所有结果的分数来计算softmax
+                    all_scores = distances[0][indices[0] != -1]
+                    if len(all_scores) > 0:
+                        # 应用温度系数并计算softmax
+                        exp_scores = np.exp(all_scores * temperature / 100.0)
+                        softmax_scores = exp_scores / np.sum(exp_scores)
+                        # 找到当前结果的softmax分数
+                        valid_indices = indices[0][indices[0] != -1]
+                        current_idx = np.where(valid_indices == idx)[0]
+                        if len(current_idx) > 0:
+                            score = float(softmax_scores[current_idx[0]])
+                        else:
+                            score = 0.0
+                    else:
+                        score = 0.0
+                else:
+                    # 使用原始余弦相似度
+                    score = raw_score
+                
                 results.append({
                     'path': self.image_paths[idx],
-                    'score': float(distances[0][i]),
+                    'score': score,
+                    'raw_score': raw_score,
                     'rank': i + 1
                 })
         return results
