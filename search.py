@@ -15,7 +15,7 @@ class SearchEngine:
         else:
             raise FileNotFoundError(f"索引文件不存在: {self.index_path}.faiss")
 
-    def search(self, query, top_k=10, use_softmax=True, temperature=500.0):
+    def search(self, query, top_k=10, use_softmax=True, temperature=100.0):
         """
         执行搜索
 
@@ -23,7 +23,7 @@ class SearchEngine:
             query: 查询文本（英文）
             top_k: 返回前k个结果
             use_softmax: 是否使用softmax归一化
-            temperature: 温度系数（推荐500）
+            temperature: 温度系数（推荐100，小数据集使用较低值）
 
         Returns:
             搜索结果列表
@@ -41,14 +41,14 @@ class SearchEngine:
 
         return results
 
-    def search_with_details(self, query, top_k=10, temperature=500.0):
+    def search_with_details(self, query, top_k=10, temperature=100.0):
         """
         执行搜索并返回详细信息
 
         Args:
             query: 查询文本（英文）
             top_k: 返回前k个结果
-            temperature: 温度系数
+            temperature: 温度系数（推荐100，小数据集使用较低值）
 
         Returns:
             包含详细信息的搜索结果
@@ -87,9 +87,8 @@ def interactive_search():
     print("📸 智能照片搜索系统")
     print("=" * 70)
     print("特性：")
-    print("  ✓ 使用Softmax归一化提高分数区分度")
-    print("  ✓ 使用温度系数500放大相似度差异")
-    print("  ✓ 同时显示归一化分数和原始分数")
+    print("  ✓ 使用原始余弦相似度分数")
+    print("  ✓ 不使用归一化，直接显示真实相似度")
     print("  ✓ 提供详细的结果分析")
     print("=" * 70)
 
@@ -124,8 +123,7 @@ def interactive_search():
         print("-" * 70)
 
         try:
-            results = engine.search_with_details(
-                query, top_k=5, temperature=500.0)
+            results = engine.search(query, top_k=5, use_softmax=False)
 
             if not results:
                 print("没有找到相关图片")
@@ -133,17 +131,15 @@ def interactive_search():
 
             print(f"\n找到 {len(results)} 个结果:\n")
 
-            for result in results:
-                print(f"【排名 {result['rank']}】")
-                print(f"  文件名: {result['filename']}")
-                print(
-                    f"  归一化分数: {result['softmax_score']:.4f} ({result['softmax_percentage']:.2f}%)")
-                print(f"  原始分数: {result['raw_score']:.4f}")
+            for i, result in enumerate(results):
+                print(f"【排名 {i + 1}】")
+                print(f"  文件名: {os.path.basename(result['path'])}")
+                print(f"  相似度分数: {result['score']:.4f}")
                 print(f"  路径: {result['path']}")
                 print()
 
             # 分析结果
-            analyze_results(results, query)
+            analyze_results_raw(results, query)
 
         except Exception as e:
             print(f"搜索出错: {e}")
@@ -155,29 +151,78 @@ def print_help():
 【帮助信息】
 
 搜索示例（使用英文查询）：
-  - cat
-  - steak
-  - aircraft
-  - bird
+  - person, people, man, woman
+  - soldier, military, camouflage uniform
+  - cat, bird, flower
+  - aircraft, airplane
   - cosplay
   - night city
   - tall buildings
   - orange tabby cat
 
+查询建议：
+  ✓ 使用具体词汇（如"person"而非"human"）
+  ✓ 使用描述性短语（如"people in military uniform"）
+  ✓ 避免使用"human"和"human face"（模型理解有偏差）
+  ✓ 尝试不同的表达方式（如"military" vs "soldier"）
+
 优化说明：
-  1. 使用Softmax归一化提高分数区分度
-  2. 温度系数500用于放大相似度差异
-  3. 同时显示归一化分数和原始分数
+  1. 使用原始余弦相似度分数
+  2. 不使用归一化，直接显示真实相似度
+  3. CLIP模型对某些词汇理解有偏差，建议使用具体词汇
 
 分数说明：
-  - 归一化分数：经过Softmax处理，总和为1，表示相对相关性
-  - 原始分数：原始的余弦相似度，范围通常在0.1-0.4之间
+  - 相似度分数：原始的余弦相似度，范围通常在0.1-0.4之间
+  - 分数越高表示越相关
 
 退出命令：
   - quit
   - exit
   - q
     """)
+
+
+def analyze_results_raw(results, query):
+    """分析原始分数的搜索结果"""
+    print("=" * 70)
+    print("结果分析:")
+    print("-" * 70)
+
+    if len(results) >= 2:
+        score_range = results[0]['score'] - results[-1]['score']
+        print(f"✓ 分数范围: {score_range:.4f}")
+
+        if score_range > 0.15:
+            print(f"✓ 区分度: 高（最相关结果非常突出）")
+        elif score_range > 0.05:
+            print(f"✓ 区分度: 中（最相关结果比较突出）")
+        else:
+            print(f"⚠ 区分度: 低（结果差异不大，可能需要更具体的查询）")
+
+    first_second_diff = results[0]['score'] - results[1]['score']
+    print(
+        f"✓ 第一和第二名的差异: {first_second_diff:.4f} ({first_second_diff * 100:.2f}%)")
+
+    if first_second_diff > 0.05:
+        print(f"✓ 第一名明显优于第二名")
+    elif first_second_diff > 0.01:
+        print(f"⚠ 第一名略优于第二名")
+    else:
+        print(f"⚠ 第一名和第二名差异不大")
+
+    # 检查cosplay图片
+    cosplay_rank = None
+    for i, result in enumerate(results):
+        if 'cosplay' in result['path'].lower():
+            cosplay_rank = i + 1
+            break
+
+    if cosplay_rank:
+        print(f"✓ cosplay图片排在第{cosplay_rank}位（不影响主要结果）")
+    else:
+        print(f"✓ cosplay图片未出现在前{len(results)}名中")
+
+    print("=" * 70)
 
 
 def analyze_results(results, query):
