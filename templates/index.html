@@ -17,6 +17,7 @@
             <div class="search-tabs">
                 <button class="tab-btn active" data-tab="text">文本搜索</button>
                 <button class="tab-btn" data-tab="image">以图搜图</button>
+                <button class="tab-btn" data-tab="hybrid">混合检索</button>
             </div>
 
             <div class="tab-content active" id="text-tab">
@@ -38,6 +39,33 @@
                     </div>
                 </div>
                 <button id="imageSearchBtn" class="search-btn" disabled>搜索相似图片</button>
+            </div>
+
+            <div class="tab-content" id="hybrid-tab">
+                <div class="search-box">
+                    <input type="text" id="hybridTextInput" placeholder="输入文本描述（如：bird）">
+                </div>
+                <div class="upload-area" id="hybridUploadArea">
+                    <input type="file" id="hybridImageInput" accept="image/*" style="display: none;">
+                    <div class="upload-placeholder">
+                        <span>点击或拖拽上传参考图片</span>
+                    </div>
+                    <div class="image-preview" id="hybridImagePreview" style="display: none;">
+                        <img id="hybridPreviewImg" src="" alt="预览">
+                        <button class="remove-btn" id="hybridRemoveBtn">✕</button>
+                    </div>
+                </div>
+                <div class="weight-controls">
+                    <div class="weight-control">
+                        <label>文本权重: <span id="textWeightValue">50</span>%</label>
+                        <input type="range" id="textWeight" min="0" max="100" value="50">
+                    </div>
+                    <div class="weight-control">
+                        <label>图片权重: <span id="imageWeightValue">50</span>%</label>
+                        <input type="range" id="imageWeight" min="0" max="100" value="50">
+                    </div>
+                </div>
+                <button id="hybridSearchBtn" class="search-btn" disabled>混合搜索</button>
             </div>
 
             <div class="options">

@@ -41,7 +41,8 @@ class SearchEngine:
 
         return results
 
-    def search_by_image(self, image_path, top_k=10, use_softmax=True, temperature=100.0):
+    def search_by_image(self, image_path, top_k=10,
+                        use_softmax=True, temperature=100.0):
         """
         以图搜图
 
@@ -63,6 +64,50 @@ class SearchEngine:
         # 执行搜索
         results = self.db.search(
             query_features,
+            k=top_k,
+            use_softmax=use_softmax,
+            temperature=temperature
+        )
+
+        return results
+
+    def hybrid_search(self, query_text, image_path, top_k=10, use_softmax=True,
+                      temperature=100.0, text_weight=0.5, image_weight=0.5):
+        """
+        混合检索：结合文本和图片进行搜索
+
+        Args:
+            query_text: 查询文本（英文）
+            image_path: 查询图片路径
+            top_k: 返回前k个结果
+            use_softmax: 是否使用softmax归一化
+            temperature: 温度系数（推荐100，小数据集使用较低值）
+            text_weight: 文本权重（0-1）
+            image_weight: 图片权重（0-1）
+
+        Returns:
+            搜索结果列表
+        """
+        # 提取文本特征
+        text_features = self.extractor.extract_text_features(query_text)
+
+        # 提取图片特征
+        image_features = self.extractor.extract_image_features(image_path)
+
+        if text_features is None or image_features is None:
+            return []
+
+        # 归一化权重
+        total_weight = text_weight + image_weight
+        text_weight = text_weight / total_weight
+        image_weight = image_weight / total_weight
+
+        # 加权平均特征
+        hybrid_features = text_weight * text_features + image_weight * image_features
+
+        # 执行搜索
+        results = self.db.search(
+            hybrid_features,
             k=top_k,
             use_softmax=use_softmax,
             temperature=temperature

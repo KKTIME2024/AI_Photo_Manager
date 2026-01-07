@@ -141,5 +141,50 @@ def search_by_image():
     return jsonify({'results': response_results})
 
 
+@app.route('/api/search/hybrid', methods=['POST'])
+def hybrid_search():
+    data = request.json
+    query_text = data.get('query_text', '')
+    image_path = data.get('image_path', '')
+    top_k = data.get('top_k', 8)
+    text_weight = data.get('text_weight', 0.5)
+    image_weight = data.get('image_weight', 0.5)
+
+    if not query_text and not image_path:
+        return jsonify({'error': '请提供文本或图片'}), 400
+
+    if image_path and not os.path.exists(image_path):
+        return jsonify({'error': '图片文件不存在'}), 404
+
+    search_engine = get_engine()
+    results = search_engine.hybrid_search(
+        query_text=query_text,
+        image_path=image_path,
+        top_k=top_k,
+        use_softmax=False,
+        text_weight=text_weight,
+        image_weight=image_weight
+    )
+
+    response_results = []
+    for result in results:
+        img_path = result['path']
+        if os.path.exists(img_path):
+            img = Image.open(img_path)
+            img.thumbnail((300, 300))
+            buffered = BytesIO()
+            img.save(buffered, format="JPEG")
+            img_str = base64.b64encode(buffered.getvalue()).decode()
+
+            response_results.append({
+                'path': os.path.basename(img_path),
+                'full_path': img_path,
+                'score': f"{result['score']:.3f}",
+                'image': f"data:image/jpeg;base64,{img_str}"
+            })
+
+    return jsonify({'results': response_results})
+
+
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=5000, debug=True)

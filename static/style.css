@@ -155,6 +155,28 @@ header p {
     cursor: not-allowed;
 }
 
+.weight-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.weight-control {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.weight-control label {
+    color: #666;
+    font-size: 14px;
+}
+
+.weight-control input[type="range"] {
+    width: 100%;
+}
+
 .search-box {
     display: flex;
     gap: 10px;

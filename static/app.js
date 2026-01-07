@@ -14,7 +14,21 @@ const previewImg = document.getElementById('previewImg');
 const removeBtn = document.getElementById('removeBtn');
 const imageSearchBtn = document.getElementById('imageSearchBtn');
 
+const hybridTextInput = document.getElementById('hybridTextInput');
+const hybridImageInput = document.getElementById('hybridImageInput');
+const hybridUploadArea = document.getElementById('hybridUploadArea');
+const hybridUploadPlaceholder = document.querySelector('#hybridUploadArea .upload-placeholder');
+const hybridImagePreview = document.getElementById('hybridImagePreview');
+const hybridPreviewImg = document.getElementById('hybridPreviewImg');
+const hybridRemoveBtn = document.getElementById('hybridRemoveBtn');
+const hybridSearchBtn = document.getElementById('hybridSearchBtn');
+const textWeight = document.getElementById('textWeight');
+const textWeightValue = document.getElementById('textWeightValue');
+const imageWeight = document.getElementById('imageWeight');
+const imageWeightValue = document.getElementById('imageWeightValue');
+
 let uploadedImagePath = '';
+let hybridUploadedImagePath = '';
 
 topK.addEventListener('input', () => {
     topKValue.textContent = topK.value;
@@ -76,6 +90,58 @@ removeBtn.addEventListener('click', (e) => {
 });
 
 imageSearchBtn.addEventListener('click', performImageSearch);
+
+textWeight.addEventListener('input', () => {
+    textWeightValue.textContent = textWeight.value;
+    updateHybridSearchButton();
+});
+
+imageWeight.addEventListener('input', () => {
+    imageWeightValue.textContent = imageWeight.value;
+    updateHybridSearchButton();
+});
+
+hybridUploadArea.addEventListener('click', () => {
+    hybridImageInput.click();
+});
+
+hybridUploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    hybridUploadPlaceholder.style.borderColor = '#667eea';
+    hybridUploadPlaceholder.style.background = '#f8f9ff';
+});
+
+hybridUploadArea.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    hybridUploadPlaceholder.style.borderColor = '#ddd';
+    hybridUploadPlaceholder.style.background = '';
+});
+
+hybridUploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    hybridUploadPlaceholder.style.borderColor = '#ddd';
+    hybridUploadPlaceholder.style.background = '';
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        handleHybridFileUpload(files[0]);
+    }
+});
+
+hybridImageInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        handleHybridFileUpload(e.target.files[0]);
+    }
+});
+
+hybridRemoveBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearHybridImagePreview();
+});
+
+hybridSearchBtn.addEventListener('click', performHybridSearch);
+
+hybridTextInput.addEventListener('input', updateHybridSearchButton);
 
 async function handleFileUpload(file) {
     if (!file.type.startsWith('image/')) {
@@ -207,6 +273,105 @@ async function performImageSearch() {
 
         if (data.results.length === 0) {
             results.innerHTML = '<div class="no-results">没有找到相似图片</div>';
+            return;
+        }
+
+        displayResults(data.results);
+    } catch (error) {
+        console.error('搜索错误:', error);
+        results.innerHTML = '<div class="no-results">搜索失败，请稍后重试</div>';
+    } finally {
+        loading.style.display = 'none';
+    }
+}
+
+async function handleHybridFileUpload(file) {
+    if (!file.type.startsWith('image/')) {
+        alert('请上传图片文件');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const response = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            hybridUploadedImagePath = data.filepath;
+            showHybridImagePreview(URL.createObjectURL(file));
+            updateHybridSearchButton();
+        } else {
+            alert('上传失败: ' + data.error);
+        }
+    } catch (error) {
+        console.error('上传错误:', error);
+        alert('上传失败，请稍后重试');
+    }
+}
+
+function showHybridImagePreview(url) {
+    hybridUploadPlaceholder.style.display = 'none';
+    hybridImagePreview.style.display = 'inline-block';
+    hybridPreviewImg.src = url;
+}
+
+function clearHybridImagePreview() {
+    hybridUploadPlaceholder.style.display = 'block';
+    hybridImagePreview.style.display = 'none';
+    hybridPreviewImg.src = '';
+    hybridUploadedImagePath = '';
+    hybridImageInput.value = '';
+    updateHybridSearchButton();
+}
+
+function updateHybridSearchButton() {
+    const hasText = hybridTextInput.value.trim() !== '';
+    const hasImage = hybridUploadedImagePath !== '';
+    hybridSearchBtn.disabled = !hasText && !hasImage;
+}
+
+async function performHybridSearch() {
+    const queryText = hybridTextInput.value.trim();
+    const hasImage = hybridUploadedImagePath !== '';
+
+    if (!queryText && !hasImage) {
+        alert('请输入文本或上传图片');
+        return;
+    }
+
+    loading.style.display = 'block';
+    results.innerHTML = '';
+
+    try {
+        const response = await fetch('/api/search/hybrid', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                query_text: queryText,
+                image_path: hybridUploadedImagePath,
+                top_k: parseInt(topK.value),
+                text_weight: parseInt(textWeight.value) / 100,
+                image_weight: parseInt(imageWeight.value) / 100
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+            results.innerHTML = `<div class="no-results">${data.error}</div>`;
+            return;
+        }
+
+        if (data.results.length === 0) {
+            results.innerHTML = '<div class="no-results">没有找到相关图片</div>';
             return;
         }
 

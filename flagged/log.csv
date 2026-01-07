@@ -1,0 +1,9 @@
+搜索词 (英文),参考图片 (可选),返回结果数量,搜索结果,相似度分数,flag,username,timestamp
+,"{""path"":""flagged\\参考图片 可选\\e08f5ca39bfb297261ac\\20250420-AKK01175-已增强-降噪.jpg"",""url"":""http://127.0.0.1:7861/file=C:\\Windows\\Temp\\gradio\\7aac49cec0b747ba3f17d13190eadaf382c3b71f\\20250420-AKK01175-已增强-降噪.jpg"",""size"":14716228,""orig_name"":""20250420-AKK01175-已增强-降噪.jpg"",""mime_type"":""""}",8,"[{""image"":{""path"":""flagged\\搜索结果\\c89f6bd5d5fcd3a3d1aa\\image.png"",""url"":null,""size"":null,""orig_name"":null,""mime_type"":null},""caption"":null},{""image"":{""path"":""flagged\\搜索结果\\50297d7a4a7573724fca\\image.png"",""url"":null,""size"":null,""orig_name"":null,""mime_type"":null},""caption"":null},{""image"":{""path"":""flagged\\搜索结果\\1e99b7665a6844a8b2f4\\image.png"",""url"":null,""size"":null,""orig_name"":null,""mime_type"":null},""caption"":null},{""image"":{""path"":""flagged\\搜索结果\\1d422baeca5a1682882b\\image.png"",""url"":null,""size"":null,""orig_name"":null,""mime_type"":null},""caption"":null},{""image"":{""path"":""flagged\\搜索结果\\186c016abce72850f2ee\\image.png"",""url"":null,""size"":null,""orig_name"":null,""mime_type"":null},""caption"":null},{""image"":{""path"":""flagged\\搜索结果\\b2032311c0832c7079f7\\image.png"",""url"":null,""size"":null,""orig_name"":null,""mime_type"":null},""caption"":null},{""image"":{""path"":""flagged\\搜索结果\\ccad4d44d22fae8a0675\\image.png"",""url"":null,""size"":null,""orig_name"":null,""mime_type"":null},""caption"":null},{""image"":{""path"":""flagged\\搜索结果\\3da2c8d9d2de8d567383\\image.png"",""url"":null,""size"":null,""orig_name"":null,""mime_type"":null},""caption"":null}]","猫20250303-AKK01907-已增强-降噪.jpg: 0.793
+白色的花20250303-AKK01888-已增强-降噪.jpg: 0.664
+雀鸲20251025-AKK08292.jpg: 0.635
+白头鹎20250403-AKK00049-已增强-降噪.jpg: 0.609
+尼康ZF20250424-AKK01463-已增强-降噪.jpg: 0.564
+红耳鹎20240711-DSC07860-已增强-降噪.jpg: 0.559
+夜景20250217-AKK00836-HDR.jpg: 0.510
+安格斯牛排20250929-AKK07839.jpg: 0.507",,,2026-01-06 21:27:31.786325
