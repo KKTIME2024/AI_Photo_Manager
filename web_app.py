@@ -8,6 +8,8 @@ from search import SearchEngine
 from config import Config
 import uuid
 from werkzeug.utils import secure_filename
+import subprocess
+import platform
 
 app = Flask(__name__)
 CORS(app)
@@ -184,6 +186,55 @@ def hybrid_search():
             })
 
     return jsonify({'results': response_results})
+
+
+@app.route('/api/image/view', methods=['POST'])
+def view_image():
+    data = request.json
+    image_path = data.get('image_path', '')
+
+    if not image_path:
+        return jsonify({'error': '请提供图片路径'}), 400
+
+    if not os.path.exists(image_path):
+        return jsonify({'error': '图片文件不存在'}), 404
+
+    try:
+        if platform.system() == 'Windows':
+            os.startfile(image_path)
+        elif platform.system() == 'Darwin':  # macOS
+            subprocess.run(['open', image_path])
+        else:  # Linux
+            subprocess.run(['xdg-open', image_path])
+
+        return jsonify({'success': True, 'message': '图片已在本地软件中打开'})
+    except Exception as e:
+        return jsonify({'error': f'打开图片失败: {str(e)}'}), 500
+
+
+@app.route('/api/image/explorer', methods=['POST'])
+def show_in_explorer():
+    data = request.json
+    image_path = data.get('image_path', '')
+
+    if not image_path:
+        return jsonify({'error': '请提供图片路径'}), 400
+
+    if not os.path.exists(image_path):
+        return jsonify({'error': '图片文件不存在'}), 404
+
+    try:
+        if platform.system() == 'Windows':
+            subprocess.run(
+                ['explorer', '/select,', os.path.normpath(image_path)])
+        elif platform.system() == 'Darwin':  # macOS
+            subprocess.run(['open', '-R', image_path])
+        else:  # Linux
+            subprocess.run(['xdg-open', os.path.dirname(image_path)])
+
+        return jsonify({'success': True, 'message': '已在资源管理器中显示'})
+    except Exception as e:
+        return jsonify({'error': f'打开资源管理器失败: {str(e)}'}), 500
 
 
 if __name__ == '__main__':

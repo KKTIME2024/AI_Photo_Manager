@@ -92,12 +92,18 @@ removeBtn.addEventListener('click', (e) => {
 imageSearchBtn.addEventListener('click', performImageSearch);
 
 textWeight.addEventListener('input', () => {
-    textWeightValue.textContent = textWeight.value;
+    const newValue = parseInt(textWeight.value);
+    textWeightValue.textContent = newValue;
+    imageWeight.value = 100 - newValue;
+    imageWeightValue.textContent = 100 - newValue;
     updateHybridSearchButton();
 });
 
 imageWeight.addEventListener('input', () => {
-    imageWeightValue.textContent = imageWeight.value;
+    const newValue = parseInt(imageWeight.value);
+    imageWeightValue.textContent = newValue;
+    textWeight.value = 100 - newValue;
+    textWeightValue.textContent = 100 - newValue;
     updateHybridSearchButton();
 });
 
@@ -238,9 +244,70 @@ function displayResults(resultsData) {
             <div class="result-info">
                 <div class="filename">${result.path}</div>
                 <div class="score">相似度: ${result.score}</div>
+                <div class="action-buttons">
+                    <button class="action-btn view-btn" onclick="viewOriginalImage('${result.full_path}')" title="查看原图">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        查看原图
+                    </button>
+                    <button class="action-btn explorer-btn" onclick="showInExplorer('${result.full_path}')" title="在资源管理器中显示">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        资源管理器
+                    </button>
+                </div>
             </div>
         </div>
     `).join('');
+}
+
+async function viewOriginalImage(imagePath) {
+    try {
+        const response = await fetch('/api/image/view', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                image_path: imagePath
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+            alert(data.error);
+        }
+    } catch (error) {
+        console.error('查看原图错误:', error);
+        alert('查看原图失败，请稍后重试');
+    }
+}
+
+async function showInExplorer(imagePath) {
+    try {
+        const response = await fetch('/api/image/explorer', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                image_path: imagePath
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+            alert(data.error);
+        }
+    } catch (error) {
+        console.error('打开资源管理器错误:', error);
+        alert('打开资源管理器失败，请稍后重试');
+    }
 }
 
 async function performImageSearch() {
