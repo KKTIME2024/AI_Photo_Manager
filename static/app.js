@@ -1,0 +1,220 @@
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const topK = document.getElementById('topK');
+const topKValue = document.getElementById('topKValue');
+const loading = document.getElementById('loading');
+const results = document.getElementById('results');
+const tabBtns = document.querySelectorAll('.tab-btn');
+const tabContents = document.querySelectorAll('.tab-content');
+const imageInput = document.getElementById('imageInput');
+const uploadArea = document.getElementById('uploadArea');
+const uploadPlaceholder = document.querySelector('.upload-placeholder');
+const imagePreview = document.getElementById('imagePreview');
+const previewImg = document.getElementById('previewImg');
+const removeBtn = document.getElementById('removeBtn');
+const imageSearchBtn = document.getElementById('imageSearchBtn');
+
+let uploadedImagePath = '';
+
+topK.addEventListener('input', () => {
+    topKValue.textContent = topK.value;
+});
+
+searchBtn.addEventListener('click', performSearch);
+searchInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+        performSearch();
+    }
+});
+
+tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tabContents.forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`${tab}-tab`).classList.add('active');
+    });
+});
+
+uploadArea.addEventListener('click', () => {
+    imageInput.click();
+});
+
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadPlaceholder.style.borderColor = '#667eea';
+    uploadPlaceholder.style.background = '#f8f9ff';
+});
+
+uploadArea.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    uploadPlaceholder.style.borderColor = '#ddd';
+    uploadPlaceholder.style.background = '';
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadPlaceholder.style.borderColor = '#ddd';
+    uploadPlaceholder.style.background = '';
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        handleFileUpload(files[0]);
+    }
+});
+
+imageInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        handleFileUpload(e.target.files[0]);
+    }
+});
+
+removeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearImagePreview();
+});
+
+imageSearchBtn.addEventListener('click', performImageSearch);
+
+async function handleFileUpload(file) {
+    if (!file.type.startsWith('image/')) {
+        alert('请上传图片文件');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const response = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            uploadedImagePath = data.filepath;
+            showImagePreview(URL.createObjectURL(file));
+            imageSearchBtn.disabled = false;
+        } else {
+            alert('上传失败: ' + data.error);
+        }
+    } catch (error) {
+        console.error('上传错误:', error);
+        alert('上传失败，请稍后重试');
+    }
+}
+
+function showImagePreview(url) {
+    uploadPlaceholder.style.display = 'none';
+    imagePreview.style.display = 'inline-block';
+    previewImg.src = url;
+}
+
+function clearImagePreview() {
+    uploadPlaceholder.style.display = 'block';
+    imagePreview.style.display = 'none';
+    previewImg.src = '';
+    uploadedImagePath = '';
+    imageInput.value = '';
+    imageSearchBtn.disabled = true;
+}
+
+async function performSearch() {
+    const query = searchInput.value.trim();
+    if (!query) {
+        alert('请输入搜索词');
+        return;
+    }
+
+    loading.style.display = 'block';
+    results.innerHTML = '';
+
+    try {
+        const response = await fetch('/api/search', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                query: query,
+                top_k: parseInt(topK.value)
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+            results.innerHTML = `<div class="no-results">${data.error}</div>`;
+            return;
+        }
+
+        if (data.results.length === 0) {
+            results.innerHTML = '<div class="no-results">没有找到相关图片</div>';
+            return;
+        }
+
+        displayResults(data.results);
+    } catch (error) {
+        console.error('搜索错误:', error);
+        results.innerHTML = '<div class="no-results">搜索失败，请稍后重试</div>';
+    } finally {
+        loading.style.display = 'none';
+    }
+}
+
+function displayResults(resultsData) {
+    results.innerHTML = resultsData.map(result => `
+        <div class="result-card">
+            <img src="${result.image}" alt="${result.path}">
+            <div class="result-info">
+                <div class="filename">${result.path}</div>
+                <div class="score">相似度: ${result.score}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function performImageSearch() {
+    if (!uploadedImagePath) {
+        alert('请先上传图片');
+        return;
+    }
+
+    loading.style.display = 'block';
+    results.innerHTML = '';
+
+    try {
+        const response = await fetch('/api/search/image', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                image_path: uploadedImagePath,
+                top_k: parseInt(topK.value)
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+            results.innerHTML = `<div class="no-results">${data.error}</div>`;
+            return;
+        }
+
+        if (data.results.length === 0) {
+            results.innerHTML = '<div class="no-results">没有找到相似图片</div>';
+            return;
+        }
+
+        displayResults(data.results);
+    } catch (error) {
+        console.error('搜索错误:', error);
+        results.innerHTML = '<div class="no-results">搜索失败，请稍后重试</div>';
+    } finally {
+        loading.style.display = 'none';
+    }
+}

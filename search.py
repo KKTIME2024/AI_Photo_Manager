@@ -41,6 +41,35 @@ class SearchEngine:
 
         return results
 
+    def search_by_image(self, image_path, top_k=10, use_softmax=True, temperature=100.0):
+        """
+        以图搜图
+
+        Args:
+            image_path: 查询图片路径
+            top_k: 返回前k个结果
+            use_softmax: 是否使用softmax归一化
+            temperature: 温度系数（推荐100，小数据集使用较低值）
+
+        Returns:
+            搜索结果列表
+        """
+        # 提取查询图片特征
+        query_features = self.extractor.extract_image_features(image_path)
+
+        if query_features is None:
+            return []
+
+        # 执行搜索
+        results = self.db.search(
+            query_features,
+            k=top_k,
+            use_softmax=use_softmax,
+            temperature=temperature
+        )
+
+        return results
+
     def search_with_details(self, query, top_k=10, temperature=100.0):
         """
         执行搜索并返回详细信息

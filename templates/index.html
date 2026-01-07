@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 照片搜索系统</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📸 AI 照片搜索系统</h1>
+            <p>使用CLIP模型智能搜索你的照片库</p>
+        </header>
+
+        <div class="search-section">
+            <div class="search-tabs">
+                <button class="tab-btn active" data-tab="text">文本搜索</button>
+                <button class="tab-btn" data-tab="image">以图搜图</button>
+            </div>
+
+            <div class="tab-content active" id="text-tab">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="人, 猫, 狗, 花, 飞机, 城市, 夜景, 街道...">
+                    <button id="searchBtn">搜索</button>
+                </div>
+            </div>
+
+            <div class="tab-content" id="image-tab">
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                    <div class="upload-placeholder">
+                        <span>点击或拖拽上传图片</span>
+                    </div>
+                    <div class="image-preview" id="imagePreview" style="display: none;">
+                        <img id="previewImg" src="" alt="预览">
+                        <button class="remove-btn" id="removeBtn">✕</button>
+                    </div>
+                </div>
+                <button id="imageSearchBtn" class="search-btn" disabled>搜索相似图片</button>
+            </div>
+
+            <div class="options">
+                <label>返回结果数量: <span id="topKValue">8</span></label>
+                <input type="range" id="topK" min="1" max="20" value="8">
+            </div>
+        </div>
+
+        <div class="results-section">
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>搜索中...</p>
+            </div>
+            <div id="results" class="results"></div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
