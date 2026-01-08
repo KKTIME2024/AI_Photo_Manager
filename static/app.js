@@ -238,21 +238,24 @@ async function performSearch() {
 }
 
 function displayResults(resultsData) {
-    results.innerHTML = resultsData.map(result => `
+    results.innerHTML = resultsData.map(result => {
+        // 转义路径中的反斜杠，防止JavaScript字符串转义
+        const escapedPath = result.full_path.replace(/\\/g, '\\\\');
+        return `
         <div class="result-card">
             <img src="${result.image}" alt="${result.path}">
             <div class="result-info">
                 <div class="filename">${result.path}</div>
                 <div class="score">相似度: ${result.score}</div>
                 <div class="action-buttons">
-                    <button class="action-btn view-btn" onclick="viewOriginalImage('${result.full_path}')" title="查看原图">
+                    <button class="action-btn view-btn" onclick="viewOriginalImage('${escapedPath}')" title="查看原图">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
                         </svg>
                         查看原图
                     </button>
-                    <button class="action-btn explorer-btn" onclick="showInExplorer('${result.full_path}')" title="在资源管理器中显示">
+                    <button class="action-btn explorer-btn" onclick="showInExplorer('${escapedPath}')" title="在资源管理器中显示">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
                         </svg>
@@ -261,7 +264,8 @@ function displayResults(resultsData) {
                 </div>
             </div>
         </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 async function viewOriginalImage(imagePath) {
