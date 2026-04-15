@@ -1,7 +1,11 @@
 import os
+import sys
 import torch
 import clip
 from PIL import Image
+
+# 添加项目根目录到Python路径
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/..')
 
 # 检查系统状态
 print('📸 AI照片管理器系统验证')
@@ -74,7 +78,7 @@ try:
     print('设备配置:', Config.DEVICE)
     print('项目根目录:', Config.PROJECT_ROOT)
     print('模型名称:', Config.MODEL_NAME)
-    print('照片目录:', Config.PHOTO_DIR)
+    print('照片目录:', Config.DEFAULT_PHOTO_DIR)
     print('索引目录:', Config.INDEX_DIR)
     
     # 创建必要的目录

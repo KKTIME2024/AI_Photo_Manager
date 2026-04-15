@@ -11,6 +11,7 @@ class VectorDatabase:
         self.index = None
         self.image_paths = []
         self.next_id = 0  # 用于分配ID
+        self.photo_dir = None  # 记录图库路径
 
     def create_index(self, dimension=Config.VECTOR_DIM):
         """创建FAISS索引（使用IndexIDMap支持删除操作）"""
@@ -119,11 +120,12 @@ class VectorDatabase:
             raise ValueError("需要指定保存路径")
         # 保存FAISS索引
         faiss.write_index(self.index, f"{path}.faiss")
-        # 保存路径映射和next_id
+        # 保存路径映射、next_id和photo_dir
         with open(f"{path}_paths.pkl", "wb") as f:
             pickle.dump({
                 'image_paths': self.image_paths,
-                'next_id': self.next_id
+                'next_id': self.next_id,
+                'photo_dir': self.photo_dir
             }, f)
 
     def load(self, path=None):
@@ -134,14 +136,16 @@ class VectorDatabase:
             raise ValueError("需要指定加载路径")
         # 加载FAISS索引
         self.index = faiss.read_index(f"{path}.faiss")
-        # 加载路径映射和next_id
+        # 加载路径映射、next_id和photo_dir
         with open(f"{path}_paths.pkl", "rb") as f:
             data = pickle.load(f)
             # 处理向后兼容：旧格式是列表，新格式是字典
             if isinstance(data, dict):
                 self.image_paths = data['image_paths']
                 self.next_id = data.get('next_id', len(self.image_paths))
+                self.photo_dir = data.get('photo_dir', None)
             else:
                 # 旧格式：直接是路径列表
                 self.image_paths = data
                 self.next_id = len(self.image_paths)
+                self.photo_dir = None

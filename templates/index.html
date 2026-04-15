@@ -11,6 +11,10 @@
         <header>
             <h1>📸 AI 照片搜索系统</h1>
             <p>使用CLIP模型智能搜索你的照片库</p>
+            <div class="gallery-info">
+                <span id="galleryPath">图库路径: 加载中...</span>
+                <button id="switchGalleryBtn" class="gallery-btn">切换图库</button>
+            </div>
         </header>
 
         <div class="search-section">
@@ -80,6 +84,30 @@
                 <p>搜索中...</p>
             </div>
             <div id="results" class="results"></div>
+        </div>
+    </div>
+
+    <div id="galleryModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>切换图库</h2>
+                <button class="close-btn" id="closeModalBtn">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="galleryPathInput">图库路径:</label>
+                    <input type="text" id="galleryPathInput" placeholder="输入图库路径">
+                </div>
+                <div class="form-group">
+                    <label>常用路径:</label>
+                    <div class="recent-paths" id="recentPaths">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="checkGalleryBtn" class="btn-secondary">检查索引</button>
+                    <button id="switchGalleryConfirmBtn" class="btn-primary">切换</button>
+                </div>
+            </div>
         </div>
     </div>
 

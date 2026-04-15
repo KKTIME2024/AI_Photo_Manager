@@ -17,9 +17,11 @@ def debug_features():
     print(f"设备: {device}")
     print(f"向量维度: {Config.VECTOR_DIM}")
 
+    # 使用跨平台路径
+    test_dir = os.path.join(Config.PROJECT_ROOT, "photos", "test")
     test_images = [
-        "d:/01_Development/AI_Photo_Manager/photos/test/猫20250303-AKK01907-已增强-降噪.jpg",
-        "d:/01_Development/AI_Photo_Manager/photos/test/牛排20250303-AKK01905-已增强-降噪.jpg",
+        os.path.join(test_dir, "猫20250303-AKK01907-已增强-降噪.jpg"),
+        os.path.join(test_dir, "牛排20250303-AKK01905-已增强-降噪.jpg"),
     ]
 
     for img_path in test_images:

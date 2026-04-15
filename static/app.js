@@ -27,8 +27,18 @@ const textWeightValue = document.getElementById('textWeightValue');
 const imageWeight = document.getElementById('imageWeight');
 const imageWeightValue = document.getElementById('imageWeightValue');
 
+const galleryPath = document.getElementById('galleryPath');
+const switchGalleryBtn = document.getElementById('switchGalleryBtn');
+const galleryModal = document.getElementById('galleryModal');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const galleryPathInput = document.getElementById('galleryPathInput');
+const checkGalleryBtn = document.getElementById('checkGalleryBtn');
+const switchGalleryConfirmBtn = document.getElementById('switchGalleryConfirmBtn');
+const recentPaths = document.getElementById('recentPaths');
+
 let uploadedImagePath = '';
 let hybridUploadedImagePath = '';
+let recentGalleryPaths = JSON.parse(localStorage.getItem('recentGalleryPaths') || '[]');
 
 topK.addEventListener('input', () => {
     topKValue.textContent = topK.value;
@@ -236,6 +246,133 @@ async function performSearch() {
         loading.style.display = 'none';
     }
 }
+
+async function loadGalleryInfo() {
+    try {
+        const response = await fetch('/api/gallery/info');
+        const data = await response.json();
+        
+        if (data.success) {
+            galleryPath.textContent = `图库路径: ${data.photo_dir}`;
+            addToRecentPaths(data.photo_dir);
+        }
+    } catch (error) {
+        console.error('加载图库信息失败:', error);
+        galleryPath.textContent = '图库路径: 加载失败';
+    }
+}
+
+function addToRecentPaths(path) {
+    if (!recentGalleryPaths.includes(path)) {
+        recentGalleryPaths.unshift(path);
+        if (recentGalleryPaths.length > 5) {
+            recentGalleryPaths.pop();
+        }
+        localStorage.setItem('recentGalleryPaths', JSON.stringify(recentGalleryPaths));
+    }
+}
+
+function renderRecentPaths() {
+    recentPaths.innerHTML = recentGalleryPaths.map(path => `
+        <div class="recent-path" onclick="selectRecentPath('${path.replace(/\\/g, '\\\\')}')">
+            ${path}
+        </div>
+    `).join('');
+}
+
+function selectRecentPath(path) {
+    galleryPathInput.value = path;
+}
+
+switchGalleryBtn.addEventListener('click', () => {
+    galleryModal.style.display = 'block';
+    renderRecentPaths();
+});
+
+closeModalBtn.addEventListener('click', () => {
+    galleryModal.style.display = 'none';
+});
+
+galleryModal.addEventListener('click', (e) => {
+    if (e.target === galleryModal) {
+        galleryModal.style.display = 'none';
+    }
+});
+
+checkGalleryBtn.addEventListener('click', async () => {
+    const path = galleryPathInput.value.trim();
+    if (!path) {
+        alert('请输入图库路径');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/gallery/check', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                photo_dir: path
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            if (data.has_index) {
+                alert(`✓ 图库索引存在\n路径: ${data.index_path}`);
+            } else {
+                alert(`⚠ 图库索引不存在\n请先运行: python batch_index.py --photo-dir "${path}"`);
+            }
+        } else {
+            alert('检查失败: ' + data.error);
+        }
+    } catch (error) {
+        console.error('检查图库索引失败:', error);
+        alert('检查失败，请稍后重试');
+    }
+});
+
+switchGalleryConfirmBtn.addEventListener('click', async () => {
+    const path = galleryPathInput.value.trim();
+    if (!path) {
+        alert('请输入图库路径');
+        return;
+    }
+
+    if (!confirm(`确定要切换到图库:\n${path}\n\n注意：如果索引不存在，切换将失败。`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/gallery/switch', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                photo_dir: path
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert(`✓ ${data.message}\n图片数量: ${data.image_count}`);
+            galleryModal.style.display = 'none';
+            loadGalleryInfo();
+            results.innerHTML = '<div class="no-results">图库已切换，请重新搜索</div>';
+        } else {
+            alert('切换失败: ' + data.error);
+        }
+    } catch (error) {
+        console.error('切换图库失败:', error);
+        alert('切换失败，请稍后重试');
+    }
+});
+
+loadGalleryInfo();
 
 function displayResults(resultsData) {
     results.innerHTML = resultsData.map(result => {

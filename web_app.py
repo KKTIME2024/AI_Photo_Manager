@@ -58,6 +58,8 @@ def search():
             img = Image.open(img_path)
             img.thumbnail((300, 300))
             buffered = BytesIO()
+            if img.mode == 'RGBA':
+                img = img.convert('RGB')
             img.save(buffered, format="JPEG")
             img_str = base64.b64encode(buffered.getvalue()).decode()
 
@@ -235,6 +237,107 @@ def show_in_explorer():
         return jsonify({'success': True, 'message': '已在资源管理器中显示'})
     except Exception as e:
         return jsonify({'error': f'打开资源管理器失败: {str(e)}'}), 500
+
+
+@app.route('/api/gallery/info', methods=['GET'])
+def get_gallery_info():
+    """获取当前图库信息"""
+    try:
+        search_engine = get_engine()
+        photo_dir = Config.get_photo_dir()
+
+        return jsonify({
+            'success': True,
+            'photo_dir': photo_dir,
+            'index_path': search_engine.index_path,
+            'image_count': search_engine.db.index.ntotal if search_engine.db.index else 0,
+            'vector_dim': Config.VECTOR_DIM
+        })
+    except Exception as e:
+        return jsonify({'error': f'获取图库信息失败: {str(e)}'}), 500
+
+
+@app.route('/api/gallery/switch', methods=['POST'])
+def switch_gallery():
+    """切换图库"""
+    data = request.json
+    new_photo_dir = data.get('photo_dir', '')
+
+    if not new_photo_dir:
+        return jsonify({'error': '请提供图库路径'}), 400
+
+    if not os.path.isdir(new_photo_dir):
+        return jsonify({'error': '图库路径不存在或不是目录'}), 400
+
+    try:
+        # 设置新的图库路径
+        Config.set_photo_dir(new_photo_dir)
+
+        # 重新加载搜索引擎
+        global engine
+        engine = SearchEngine()
+
+        return jsonify({
+            'success': True,
+            'message': f'图库已切换到: {new_photo_dir}',
+            'photo_dir': new_photo_dir,
+            'image_count': engine.db.index.ntotal if engine.db.index else 0
+        })
+    except FileNotFoundError as e:
+        return jsonify({
+            'error': f'索引文件不存在，请先构建索引: {str(e)}',
+            'need_index': True
+        }), 404
+    except Exception as e:
+        return jsonify({'error': f'切换图库失败: {str(e)}'}), 500
+
+
+@app.route('/api/gallery/set', methods=['POST'])
+def set_gallery():
+    """设置图库路径（不切换，只是设置配置）"""
+    data = request.json
+    photo_dir = data.get('photo_dir', '')
+
+    if not photo_dir:
+        return jsonify({'error': '请提供图库路径'}), 400
+
+    if not os.path.isdir(photo_dir):
+        return jsonify({'error': '图库路径不存在或不是目录'}), 400
+
+    try:
+        Config.set_photo_dir(photo_dir)
+        return jsonify({
+            'success': True,
+            'message': f'图库路径已设置: {photo_dir}',
+            'photo_dir': photo_dir
+        })
+    except Exception as e:
+        return jsonify({'error': f'设置图库路径失败: {str(e)}'}), 500
+
+
+@app.route('/api/gallery/check', methods=['POST'])
+def check_gallery():
+    """检查图库是否有索引"""
+    data = request.json
+    photo_dir = data.get('photo_dir', '')
+
+    if not photo_dir:
+        return jsonify({'error': '请提供图库路径'}), 400
+
+    if not os.path.isdir(photo_dir):
+        return jsonify({'error': '图库路径不存在或不是目录'}), 400
+
+    try:
+        index_path = Config.get_index_path(photo_dir)
+        has_index = os.path.exists(f"{index_path}.faiss")
+
+        return jsonify({
+            'success': True,
+            'has_index': has_index,
+            'index_path': index_path
+        })
+    except Exception as e:
+        return jsonify({'error': f'检查图库索引失败: {str(e)}'}), 500
 
 
 if __name__ == '__main__':

@@ -5,8 +5,11 @@ from vector_db import VectorDatabase
 
 
 class SearchEngine:
-    def __init__(self, index_name="photo_index"):
-        self.index_path = os.path.join(Config.INDEX_DIR, index_name)
+    def __init__(self, index_name=None):
+        if index_name is None:
+            self.index_path = Config.get_index_path()
+        else:
+            self.index_path = os.path.join(Config.INDEX_DIR, index_name)
         self.extractor = FeatureExtractor()
         self.db = VectorDatabase(self.index_path)
 
@@ -14,6 +17,24 @@ class SearchEngine:
             self.db.load()
         else:
             raise FileNotFoundError(f"索引文件不存在: {self.index_path}.faiss")
+
+    def reload_gallery(self, photo_dir=None):
+        """重新加载图库索引"""
+        if photo_dir is None:
+            photo_dir = Config.get_photo_dir()
+
+        new_index_path = Config.get_index_path(photo_dir)
+
+        # 创建新的数据库实例
+        new_db = VectorDatabase(new_index_path)
+
+        if os.path.exists(f"{new_index_path}.faiss"):
+            new_db.load()
+            self.db = new_db
+            self.index_path = new_index_path
+            return True
+        else:
+            raise FileNotFoundError(f"索引文件不存在: {new_index_path}.faiss")
 
     def search(self, query, top_k=10, use_softmax=True, temperature=100.0):
         """
@@ -164,6 +185,7 @@ def interactive_search():
     print("  ✓ 使用原始余弦相似度分数")
     print("  ✓ 不使用归一化，直接显示真实相似度")
     print("  ✓ 提供详细的结果分析")
+    print("  ✓ 支持切换图库")
     print("=" * 70)
 
     try:
@@ -174,10 +196,17 @@ def interactive_search():
         return
 
     print(f"\n索引已加载，包含 {engine.db.index.ntotal} 张图片")
+    print(f"当前图库路径: {Config.get_photo_dir()}")
 
     while True:
         print("\n" + "=" * 70)
-        print("输入搜索内容（输入 'quit' 退出，'help' 查看帮助）:")
+        print("命令选项：")
+        print("  - 输入搜索内容进行搜索")
+        print("  - 'switch' 或 'change': 切换图库")
+        print("  - 'info': 显示当前图库信息")
+        print("  - 'help': 查看帮助")
+        print("  - 'quit': 退出")
+        print("\n输入搜索内容或命令:")
         try:
             query = input("> ").strip()
         except EOFError:
@@ -188,6 +217,14 @@ def interactive_search():
 
         if query.lower() == 'help':
             print_help()
+            continue
+
+        if query.lower() in ['switch', 'change']:
+            switch_gallery(engine)
+            continue
+
+        if query.lower() == 'info':
+            show_gallery_info(engine)
             continue
 
         if not query:
@@ -341,6 +378,60 @@ def analyze_results(results, query):
             print(f"⚠ 注意: cosplay图片排在第1位（可能需要更具体的查询词）")
         else:
             print(f"✓ cosplay图片排在第{cosplay_rank}位（不影响主要结果）")
+
+
+def switch_gallery(engine):
+    """切换图库"""
+    print("\n" + "=" * 70)
+    print("切换图库")
+    print("-" * 70)
+    print(f"当前图库路径: {Config.get_photo_dir()}")
+    print("\n请输入新的图库路径（或输入 'cancel' 取消）:")
+
+    try:
+        new_path = input("> ").strip()
+    except EOFError:
+        print("操作已取消")
+        return
+
+    if new_path.lower() == 'cancel':
+        print("操作已取消")
+        return
+
+    if not new_path:
+        print("路径不能为空")
+        return
+
+    if not os.path.isdir(new_path):
+        print(f"错误: 路径不存在或不是目录: {new_path}")
+        return
+
+    try:
+        # 设置新的图库路径
+        Config.set_photo_dir(new_path)
+
+        # 重新加载索引
+        engine.reload_gallery(new_path)
+
+        print(f"\n✓ 图库已切换到: {new_path}")
+        print(f"✓ 索引已重新加载，包含 {engine.db.index.ntotal} 张图片")
+    except FileNotFoundError as e:
+        print(f"\n错误: {e}")
+        print(f"请先为新图库构建索引: python batch_index.py --photo-dir {new_path}")
+    except Exception as e:
+        print(f"\n切换图库失败: {e}")
+
+
+def show_gallery_info(engine):
+    """显示当前图库信息"""
+    print("\n" + "=" * 70)
+    print("图库信息")
+    print("-" * 70)
+    print(f"图库路径: {Config.get_photo_dir()}")
+    print(f"索引路径: {engine.index_path}")
+    print(f"图片数量: {engine.db.index.ntotal}")
+    print(f"特征维度: {Config.VECTOR_DIM}")
+    print("=" * 70)
 
 
 if __name__ == "__main__":

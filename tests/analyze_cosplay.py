@@ -18,7 +18,9 @@ def analyze_cosplay_image():
     db = VectorDatabase(index_path)
     db.load()
     
-    cosplay_path = "d:\\01_Development\\AI_Photo_Manager\\photos\\test\\泉奈cosplay20250601-AKK03788-已增强-降噪.jpg"
+    # 使用跨平台路径
+    test_dir = os.path.join(Config.PROJECT_ROOT, "photos", "test")
+    cosplay_path = os.path.join(test_dir, "泉奈cosplay20250601-AKK03788-已增强-降噪.jpg")
     
     if not os.path.exists(cosplay_path):
         print(f"cosplay图片不存在: {cosplay_path}")
@@ -68,9 +70,9 @@ def analyze_cosplay_image():
     print('='*60)
     
     other_images = [
-        ("猫", "d:\\01_Development\\AI_Photo_Manager\\photos\\test\\猫20250303-AKK01907-已增强-降噪.jpg"),
-        ("牛排", "d:\\01_Development\\AI_Photo_Manager\\photos\\test\\安格斯牛排20250929-AKK07839.jpg"),
-        ("鸟", "d:\\01_Development\\AI_Photo_Manager\\photos\\test\\白头鹎20250403-AKK00049-已增强-降噪.jpg"),
+        ("猫", os.path.join(test_dir, "猫20250303-AKK01907-已增强-降噪.jpg")),
+        ("牛排", os.path.join(test_dir, "安格斯牛排20250929-AKK07839.jpg")),
+        ("鸟", os.path.join(test_dir, "白头鹎20250403-AKK00049-已增强-降噪.jpg")),
     ]
     
     for name, img_path in other_images:
